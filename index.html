@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Color Sort Challenge</title>
+<meta name="claude:search" content="Jogo de quebra-cabeça Color Sort: organize bolinhas coloridas em tubos até cada tubo ter uma só cor. Fases infinitas e sempre solucionáveis, moedas, loja de paletas, desfazer e tubo extra. Parecido com Ball Sort Puzzle e Water Sort.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg1:#ece8ff;--bg2:#cfc7ff;--fg:#1d1b3a;--line:rgba(29,27,58,.5);--card:rgba(29,27,58,.1);--ac:#7c5cff;--gr:#1fb978;--or:#ff9f1c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg1:#1b1b3a;--bg2:#0f0f23;--fg:#fff;--line:rgba(255,255,255,.55);--card:rgba(255,255,255,.1)}}
+:root[data-theme="dark"]{--bg1:#1b1b3a;--bg2:#0f0f23;--fg:#fff;--line:rgba(255,255,255,.55);--card:rgba(255,255,255,.1)}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:linear-gradient(var(--bg1),var(--bg2)) fixed;color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;padding:14px 16px;max-width:560px;margin:0 auto}
+.btn{border:0;border-radius:22px;padding:16px;font-size:18px;font-weight:700;color:#fff;background:var(--ac);box-shadow:0 5px 0 rgba(0,0,0,.25);cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.g{background:var(--gr)}.btn.o{background:var(--or)}.btn.s{background:var(--card);color:var(--fg)}
+.btn:disabled{opacity:.45}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.coin{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:19px}
+.coin i{width:20px;height:20px;border-radius:50%;background:#ffd166;border:3px solid #e09f1f;display:inline-block}
+.menu{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center}
+.menu h1{font-size:44px;margin:0;line-height:1}.menu h2{margin:0 0 14px;font-size:24px;color:var(--ac);letter-spacing:4px}
+.dots{display:flex;justify-content:center;gap:10px;margin-bottom:10px}.dots b{width:34px;height:34px;border-radius:50%}
+.tubes{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:calc(var(--b)*.5) calc(var(--b)*.3)}
+.tube{width:calc(var(--b)*1.3);height:calc(var(--b)*1.1*var(--cap) + 18px);border:3px solid var(--line);border-radius:10px 10px calc(var(--b)*.65) calc(var(--b)*.65);display:flex;flex-direction:column-reverse;align-items:center;padding-bottom:8px;gap:calc(var(--b)*.1);background:var(--card);cursor:pointer;box-sizing:border-box}
+.tube.sel{border-color:var(--ac);background:rgba(124,92,255,.22)}
+.ball{width:var(--b);height:var(--b);border-radius:50%;box-shadow:inset -3px -4px 0 rgba(0,0,0,.18),inset 4px 4px 0 rgba(255,255,255,.32);transition:transform .15s}
+.ball.up{transform:translateY(calc(var(--b)*-.85))}
+.ball.drop{animation:dr .28s ease-out}
+@keyframes dr{from{transform:translateY(calc(var(--b)*-3));opacity:.4}to{transform:none;opacity:1}}
+.bar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-top:10px}
+.bar .btn{font-size:15px;padding:14px 4px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px}
+.pop{background:var(--bg1);border-radius:30px;padding:28px;text-align:center;width:min(380px,100%);display:flex;flex-direction:column;gap:14px}
+.pop h2{margin:0;font-size:28px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:20px;padding:12px 14px}
+.row .sw{display:flex;gap:4px;flex:1}.row .sw b{width:20px;height:20px;border-radius:50%}
+.row .btn{padding:10px 14px;font-size:15px}
+.list{flex:1;display:flex;flex-direction:column;gap:12px;padding-top:14px;overflow:auto}
+small{opacity:.65}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b1b3a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div id="app"></div>
+<script>
+const PAL={
+classic:["#ef476f","#f78c6b","#ffd166","#06d6a0","#118ab2","#9b5de5","#f15bb5","#00bbf9","#8ac926","#ff595e","#6a4c93","#fee440"],
+ocean:["#0077b6","#00b4d8","#90e0ef","#48cae4","#03045e","#2ec4b6","#cbf3f0","#5e60ce","#64dfdf","#4ea8de","#80ffdb","#7400b8"],
+candy:["#ff70a6","#ff9770","#ffd670","#e9ff70","#70d6ff","#a06cd5","#ff8fab","#b9fbc0","#fbf8cc","#90dbf4","#cfbaf0","#f1c0e8"]};
+const SHOP=[{id:"classic",n:"Clássico",p:0},{id:"ocean",n:"Oceano",p:150},{id:"candy",n:"Doce",p:250}];
+const TUBE_COST=30;
+let S={coins:50,level:1,pal:"classic",own:["classic"],snd:true,best:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem("csc")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("csc",JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+let ac;
+function beep(f,d=.08){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const solved=(T,c)=>T.every(t=>!t.length||(t.length==c&&t.every(v=>v==t[0])));
+// Gera a fase com movimentos REVERSOS válidos a partir do estado resolvido: sempre solucionável.
+function gen(lv){
+  const n=Math.min(12,2+Math.floor((lv-1)/4)),cap=4,r=rng(lv*7919+13),T=[];
+  for(let c=0;c<n;c++)T.push(Array(cap).fill(c));
+  T.push([],[]);
+  const steps=n*cap*6+30;let done=0,g=0;
+  while(g++<steps*5&&(done<steps||solved(T,cap))){
+    const src=[];T.forEach((t,i)=>{if(t.length&&(t.length==1||t[t.length-1]==t[t.length-2]))src.push(i)});
+    if(!src.length)break;
+    const a=src[r()*src.length|0],col=T[a][T[a].length-1],diff=[],same=[];
+    T.forEach((t,j)=>{if(j==a||t.length>=cap)return;(!t.length||t[t.length-1]!=col?diff:same).push(j)});
+    const pool=diff.length&&(!same.length||r()<.85)?diff:same;
+    if(!pool.length)continue;
+    T[pool[r()*pool.length|0]].push(T[a].pop());done++;
+  }
+  return{T,cap,n};
+}
+let view="menu",G=null;
+function start(){const g=gen(S.level);G={...g,lv:S.level,sel:null,h:[],x:false,won:false,last:-1};view="game";draw()}
+function can(a,b){const A=G.T[a],B=G.T[b];return a!=b&&A.length>0&&B.length<G.cap&&(!B.length||B[B.length-1]==A[A.length-1])}
+function tap(i){
+  if(G.won)return;
+  if(G.sel===null){if(G.T[i].length){G.sel=i;beep(660)}}
+  else if(G.sel===i){G.sel=null}
+  else if(can(G.sel,i)){
+    G.T[i].push(G.T[G.sel].pop());G.h.push([G.sel,i]);G.sel=null;G.last=i;
+    beep(440,.12);navigator.vibrate&&navigator.vibrate(12);
+    if(solved(G.T,G.cap)){G.won=true;setTimeout(()=>beep(880,.3),150)}
+  }else{beep(170,.15);G.sel=G.T[i].length?i:null}
+  draw();
+}
+function undo(){if(G.won||!G.h.length)return;const[a,b]=G.h.pop();G.T[a].push(G.T[b].pop());G.sel=null;draw()}
+function addTube(){
+  if(G.won||G.x)return;
+  if(S.coins<TUBE_COST){beep(170,.15);return}
+  S.coins-=TUBE_COST;G.T.push([]);G.x=true;save();draw();
+}
+function reward(){return 10+G.n*3}
+function next(){
+  const rw=reward();S.coins+=rw;
+  const k=String(G.lv);if(!S.best[k]||G.h.length<S.best[k])S.best[k]=G.h.length;
+  if(G.lv==S.level)S.level++;
+  save();beep(988,.1);start();
+}
+function go(v){view=v;draw()}
+function buy(id,p){
+  if(S.own.includes(id)){S.pal=id}
+  else if(S.coins>=p){S.coins-=p;S.own.push(id);S.pal=id}
+  save();draw();
+}
+function snd(){S.snd=!S.snd;save();draw()}
+const coinHtml=()=>`<span class="coin"><i></i>${S.coins}</span>`;
+function draw(){
+  const a=$("#app"),P=PAL[S.pal];
+  if(view=="menu"){
+    a.innerHTML=`<div class="top">${coinHtml()}<b>Nível ${S.level}</b></div>
+    <div class="menu"><div><div class="dots">${P.slice(0,5).map(c=>`<b style="background:${c}"></b>`).join("")}</div>
+    <h1>COLOR SORT</h1><h2>CHALLENGE</h2></div>
+    <button class="btn g" style="font-size:26px;padding:22px" onclick="start()">JOGAR</button>
+    <button class="btn" onclick="go('shop')">Loja de paletas</button>
+    <button class="btn s" onclick="snd()">Som: ${S.snd?"ligado":"desligado"}</button>
+    <small>Progresso salvo automaticamente neste aparelho.</small></div>`;
+  }else if(view=="shop"){
+    a.innerHTML=`<div class="top"><button class="btn s" onclick="go('menu')">‹ Voltar</button>${coinHtml()}</div>
+    <div class="list">${SHOP.map(s=>{const own=S.own.includes(s.id);return`<div class="row"><b>${s.n}</b><div class="sw">${PAL[s.id].slice(0,6).map(c=>`<b style="background:${c}"></b>`).join("")}</div>
+    <button class="btn ${own?"":"o"}" ${S.pal==s.id||(!own&&S.coins<s.p)?"disabled":""} onclick="buy('${s.id}',${s.p})">${S.pal==s.id?"Em uso":own?"Usar":s.p+" moedas"}</button></div>`}).join("")}
+    <small>Nenhuma compra é obrigatória: ganhe moedas jogando.</small></div>`;
+  }else{
+    const n=G.T.length,cols=n<=6?n:Math.ceil(n/2),rows=n<=6?1:2;
+    let b=Math.min(56,(innerWidth-40)/cols/1.45);
+    b=Math.max(18,Math.min(b,(innerHeight*.5/rows-24)/(G.cap*1.1)));
+    a.innerHTML=`<div class="top"><button class="btn s" style="padding:10px 14px" onclick="go('menu')">‹ Menu</button><b style="font-size:20px">Fase ${G.lv}</b>${coinHtml()}</div>
+    <div style="text-align:center;opacity:.7;padding:6px">Movimentos: ${G.h.length}${S.best[G.lv]?" · Recorde: "+S.best[G.lv]:""}${G.lv<=2?"<br><small>Toque num tubo e depois em outro. Só cabe sobre a mesma cor ou em tubo vazio.</small>":""}</div>
+    <div class="tubes" style="--b:${b}px;--cap:${G.cap}">${G.T.map((t,i)=>`<div class="tube ${G.sel===i?"sel":""}" onclick="tap(${i})">${t.map((c,k)=>`<div class="ball ${G.sel===i&&k==t.length-1?"up":""} ${G.last===i&&k==t.length-1?"drop":""}" style="background:${P[c%P.length]}"></div>`).join("")}</div>`).join("")}</div>
+    <div class="bar"><button class="btn" onclick="undo()">Desfazer</button><button class="btn" onclick="start()">Reiniciar</button>
+    <button class="btn o" ${G.x?"disabled":""} onclick="addTube()">+ Tubo (${TUBE_COST})</button></div>
+    ${G.won?`<div class="ov"><div class="pop"><h2>Fase concluída!</h2><div>Movimentos: ${G.h.length}</div><div class="coin" style="justify-content:center">+${reward()} moedas <i></i></div>
+    <button class="btn g" onclick="next()">Receber e próxima fase</button><button class="btn s" onclick="G.lv==S.level&&S.level++;S.coins+=reward();save();go('menu')">Receber e voltar ao menu</button></div></div>`:""}`;
+    G.last=-1;
+  }
+}
+addEventListener("resize",()=>{if(view=="game")draw()});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+draw();
+</script>
+</body>
+</html>
